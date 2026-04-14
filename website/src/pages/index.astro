@@ -1,285 +1,183 @@
 ---
-import Layout from "@/layouts/main.astro"
-import { Button } from "@/components/ui/button"
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card"
-
-const workflows = [
-  { command: "/deepresearch", description: "Multi-agent investigation across papers, web, and code" },
-  { command: "/lit", description: "Literature review from primary sources with consensus mapping" },
-  { command: "/review", description: "Simulated peer review with severity scores and a revision plan" },
-  { command: "/audit", description: "Paper-to-code mismatch audit for reproducibility claims" },
-  { command: "/replicate", description: "Replication plan and execution in a sandboxed Docker container" },
-  { command: "/compare", description: "Side-by-side source comparison with agreement and conflict matrix" },
-  { command: "/draft", description: "Polished paper-style draft with inline citations from findings" },
-  { command: "/autoresearch", description: "Autonomous loop: hypothesize, experiment, measure, repeat" },
-  { command: "/watch", description: "Recurring monitor for new papers, code, or product updates" },
-]
-
-const agents = [
-  { name: "Researcher", description: "Hunts for evidence across papers, the web, repos, and docs" },
-  { name: "Reviewer", description: "Grades claims by severity, flags gaps, and suggests revisions" },
-  { name: "Writer", description: "Structures notes into briefs, drafts, and paper-style output" },
-  { name: "Verifier", description: "Checks every citation, verifies URLs, removes dead links" },
-]
-
-const sources = [
-  { name: "AlphaXiv", description: "Paper search, Q&A, code reading, and annotations via the alpha CLI", href: "https://alphaxiv.org" },
-  { name: "Web search", description: "Searches via Gemini or Perplexity" },
-  { name: "Session search", description: "Indexed recall across prior research sessions" },
-  { name: "Preview", description: "Browser and PDF export of generated artifacts" },
-]
-
-const compute = [
-  { name: "Docker", description: "Isolated local containers for safe experiments", href: "https://www.docker.com/" },
-  { name: "Modal", description: "Serverless GPU compute for burst training and inference", href: "https://modal.com/" },
-  { name: "RunPod", description: "Persistent GPU pods with SSH access for long-running runs", href: "https://www.runpod.io/" },
-]
-
-const terminalCommands = [
-  { command: 'feynman "what do we know about scaling laws"', description: "Cited research brief from papers and web" },
-  { command: 'feynman deepresearch "mechanistic interpretability"', description: "Multi-agent deep dive with synthesis and verification" },
-  { command: 'feynman lit "RLHF alternatives"', description: "Literature review with consensus and open questions" },
-  { command: "feynman audit 2401.12345", description: "Paper claims vs. what the code actually does" },
-  { command: 'feynman replicate "chain-of-thought improves math"', description: "Replication plan, compute target, experiment execution" },
-]
-
-const installCommands = [
-  { label: "curl", command: "curl -fsSL https://feynman.is/install | bash" },
-]
+import DashboardLayout from "../layouts/dashboard.astro"
 ---
 
-<Layout title="Feynman — The open source AI research agent" active="home">
-  <div class="mx-auto max-w-5xl px-6">
-
-    <section class="flex flex-col items-center gap-8 pb-16 pt-20 text-center">
-      <div class="flex max-w-3xl flex-col gap-4">
-        <h1 class="text-4xl font-bold tracking-tight sm:text-5xl lg:text-6xl">
-          The open source AI<br />research agent
-        </h1>
-        <p class="mx-auto max-w-2xl text-lg text-muted-foreground">
-          Reads papers, searches the web, writes drafts, runs experiments, and cites every claim. All locally on your computer.
-        </p>
+<DashboardLayout title="Feynman Research Workspace">
+  <div class="dashboard-container">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-icon">🤖</div>
+        <div class="sidebar-label">
+          <h1 style="font-size:20px; font-weight:700">Feynman</h1>
+          <p style="font-size:10px; opacity:0.6; text-transform:uppercase; letter-spacing:0.1em">Research Ops</p>
+        </div>
       </div>
 
-      <div class="flex w-full max-w-3xl flex-col items-center gap-4">
-        <div class="flex w-full max-w-full flex-col">
-          <div class="flex max-w-full self-start overflow-x-auto">
-            {installCommands.map((entry, i) => (
-              <button
-                class:list={[
-                  "install-toggle shrink-0 px-4 py-2 text-sm font-medium transition-colors cursor-pointer",
-                  i === 0 ? "rounded-tl-lg" : "",
-                  i === installCommands.length - 1 ? "rounded-tr-lg" : "",
-                  entry.label === installCommands[0].label
-                    ? "bg-muted text-foreground"
-                    : "bg-muted/30 text-muted-foreground hover:text-foreground hover:bg-muted/50",
-                ]}
-                data-command={entry.command}
-                aria-label={`Show ${entry.label} install command`}
-              >
-                {entry.label}
-              </button>
-            ))}
-          </div>
-          <button
-            id="install-cmd"
-            class="group flex w-full min-w-0 max-w-full items-start justify-between gap-3 rounded-b-lg rounded-tr-lg bg-muted px-4 py-3 text-left font-mono text-xs transition-colors hover:bg-muted/80 cursor-pointer sm:items-center sm:text-sm"
-            data-command={installCommands[0].command}
-            aria-label="Copy install command"
-          >
-            <span id="install-command" class="flex-1 min-w-0 break-all whitespace-normal leading-relaxed sm:overflow-hidden sm:text-ellipsis sm:whitespace-nowrap">{installCommands[0].command}</span>
-            <svg id="install-copy" class="mt-0.5 size-4 shrink-0 text-muted-foreground transition-colors group-hover:text-foreground sm:mt-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-            <svg id="install-check" class="mt-0.5 hidden size-4 shrink-0 text-primary sm:mt-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg>
-          </button>
-        </div>
+      <nav class="workflow-list">
+        <p style="font-size:11px; opacity:0.5; text-transform:uppercase; margin-bottom:12px">Workflows</p>
+        <button class="workflow-item active" data-prompt="/deepresearch ">🔍 Deep Research</button>
+        <button class="workflow-item" data-prompt="/lit ">📚 Literature Review</button>
+        <button class="workflow-item" data-prompt="/audit ">🛡️ Verify Claims</button>
+        <button class="workflow-item" data-prompt="/eli5 ">👶 ELI5</button>
+      </nav>
 
-        <div class="flex flex-wrap items-center justify-center gap-3">
-          <a href="/docs/getting-started/installation">
-            <Button client:load size="lg">Get Started</Button>
-          </a>
-          <a href="https://github.com/getcompanion-ai/feynman" target="_blank" rel="noopener noreferrer" class="inline-flex h-10 items-center justify-center gap-2 rounded-md border border-input bg-background px-4 text-sm font-medium text-foreground transition-colors hover:bg-accent hover:text-accent-foreground">
-            GitHub
-          </a>
-        </div>
+      <div style="margin-top:auto; padding-top:20px">
+        <label style="font-size:11px; opacity:0.5; display:block; margin-bottom:4px">Auth Secret</label>
+        <input id="auth-secret" type="password" value="feynman" style="width:100%; background:#09090b; border:1px solid #27272a; border-radius:6px; padding:8px; color:#fff; font-size:12px" />
+      </div>
+    </aside>
 
-        <p class="text-sm text-muted-foreground">
-          Need just the skills? <a href="/docs/getting-started/installation" class="text-primary hover:underline">Install the skills-only bundle</a>.
-        </p>
+    <main class="main-content">
+      <div id="chat-messages" class="chat-messages">
+        <div class="bubble bubble-assistant">
+          <h2 style="font-size:1.5rem; margin-bottom:1rem; color:#fff">Hello Researcher</h2>
+          <p style="color:#a1a1aa">I am the <strong>Feynman Research Agent</strong>. I am fully functional and optimized for speed.</p>
+          <p style="color:#a1a1aa; margin-top:0.5rem">Upload documents or add URLs to provide context for your investigation.</p>
+        </div>
       </div>
 
-      <img src="/hero.png" class="w-full" alt="Feynman CLI" />
-    </section>
-
-    <section class="py-16">
-      <div class="flex flex-col items-center gap-8 text-center">
-        <div class="flex flex-col gap-2">
-          <h2 class="text-2xl font-bold tracking-tight sm:text-3xl">What you type &rarr; what happens</h2>
-          <p class="text-muted-foreground">Ask a question or run a workflow. Every answer is cited.</p>
-        </div>
-        <Card client:load className="w-full text-left">
-          <CardContent client:load>
-            <div class="flex flex-col gap-3 font-mono text-sm">
-              {terminalCommands.map((cmd) => (
-                <div class="flex flex-col gap-0.5">
-                  <span class="text-primary">{cmd.command}</span>
-                  <span class="text-xs text-muted-foreground">{cmd.description}</span>
-                </div>
-              ))}
+      <div class="input-container">
+        <div id="context-bar" style="max-width:800px; margin:0 auto 10px; display:none; background:#18181b; border:1px solid #27272a; border-radius:12px; padding:12px">
+            <div style="display:flex; justify-content:space-between; margin-bottom:8px">
+                <span style="font-size:12px; font-weight:600">Context (URLs)</span>
+                <button id="close-context" style="background:none; border:none; color:#52525b; cursor:pointer">✕</button>
             </div>
-          </CardContent>
-        </Card>
-      </div>
-    </section>
-
-    <section class="py-16">
-      <div class="flex flex-col items-center gap-8 text-center">
-        <div class="flex flex-col gap-2">
-          <h2 class="text-2xl font-bold tracking-tight sm:text-3xl">Workflows</h2>
-          <p class="text-muted-foreground">Slash commands or natural language. Your call.</p>
+            <div id="url-chips" style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:8px"></div>
+            <input id="url-input" type="text" placeholder="Paste URL and press Enter..." style="width:100%; background:#09090b; border:1px solid #27272a; border-radius:6px; padding:8px; color:#fff; font-size:12px" />
         </div>
-        <div class="grid w-full gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {workflows.map((wf) => (
-            <Card client:load size="sm">
-              <CardHeader client:load>
-                <CardTitle client:load className="font-mono text-sm text-primary">{wf.command}</CardTitle>
-                <CardDescription client:load>{wf.description}</CardDescription>
-              </CardHeader>
-            </Card>
-          ))}
+
+        <div class="input-box">
+          <button id="source-btn" class="action-btn" title="Add source">📎</button>
+          <textarea id="prompt-input" placeholder="Message Feynman..." class="text-area" rows="1"></textarea>
+          <button id="send-btn" class="action-btn" style="color: #10b981" title="Send message">➤</button>
         </div>
       </div>
-    </section>
-
-    <section class="py-16">
-      <div class="flex flex-col items-center gap-8 text-center">
-        <div class="flex flex-col gap-2">
-          <h2 class="text-2xl font-bold tracking-tight sm:text-3xl">Agents</h2>
-          <p class="text-muted-foreground">You ask a question. The right team assembles.</p>
-        </div>
-        <div class="grid w-full gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {agents.map((agent) => (
-            <Card client:load size="sm" className="text-center">
-              <CardHeader client:load className="items-center">
-                <CardTitle client:load>{agent.name}</CardTitle>
-                <CardDescription client:load>{agent.description}</CardDescription>
-              </CardHeader>
-            </Card>
-          ))}
-        </div>
-      </div>
-    </section>
-
-    <section class="py-16">
-      <div class="flex flex-col items-center gap-8 text-center">
-        <div class="flex flex-col gap-2">
-          <h2 class="text-2xl font-bold tracking-tight sm:text-3xl">Skills &amp; Tools</h2>
-          <p class="text-muted-foreground">How Feynman searches, remembers, and exports work.</p>
-        </div>
-        <div class="grid w-full gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {sources.map((source) => (
-            <Card client:load size="sm" className="text-center">
-              <CardHeader client:load className="items-center">
-                <CardTitle client:load>
-                  {source.href ? (
-                    <a href={source.href} target="_blank" rel="noopener noreferrer" class="text-primary hover:underline">
-                      {source.name}
-                    </a>
-                  ) : (
-                    source.name
-                  )}
-                </CardTitle>
-                <CardDescription client:load>{source.description}</CardDescription>
-              </CardHeader>
-            </Card>
-          ))}
-        </div>
-      </div>
-    </section>
-
-    <section class="py-16">
-      <div class="flex flex-col items-center gap-8 text-center">
-        <div class="flex flex-col gap-2">
-          <h2 class="text-2xl font-bold tracking-tight sm:text-3xl">Compute</h2>
-          <p class="text-muted-foreground">Run experiments locally or burst onto managed GPU infrastructure when needed.</p>
-        </div>
-        <div class="grid w-full gap-4 sm:grid-cols-3">
-          {compute.map((provider) => (
-            <Card client:load size="sm" className="text-center">
-              <CardHeader client:load className="items-center">
-                <CardTitle client:load>
-                  <a href={provider.href} target="_blank" rel="noopener noreferrer" class="text-primary hover:underline">
-                    {provider.name}
-                  </a>
-                </CardTitle>
-                <CardDescription client:load>{provider.description}</CardDescription>
-              </CardHeader>
-            </Card>
-          ))}
-        </div>
-      </div>
-    </section>
-
-    <section class="flex flex-col items-center gap-6 py-20 text-center">
-      <p class="text-muted-foreground">
-        Built on <a href="https://github.com/badlogic/pi-mono" class="text-primary hover:underline">Pi</a> and <a href="https://www.alphaxiv.org/" class="text-primary hover:underline">alphaXiv</a>. Capabilities ship as Pi skills and every output stays source-grounded.
-      </p>
-      <div class="flex flex-wrap items-center justify-center gap-3">
-        <a href="/docs/getting-started/installation">
-          <Button client:load size="lg">Get Started</Button>
-        </a>
-        <a href="https://github.com/getcompanion-ai/feynman" target="_blank" rel="noopener noreferrer">
-          <Button client:load variant="outline" size="lg">View on GitHub</Button>
-        </a>
-      </div>
-    </section>
-
+    </main>
   </div>
 
-  <script is:inline>
-    (function () {
-      function init() {
-        var toggles = Array.from(document.querySelectorAll(".install-toggle"))
-        var btn = document.getElementById("install-cmd")
-        var text = document.getElementById("install-command")
-        var copyIcon = document.getElementById("install-copy")
-        var checkIcon = document.getElementById("install-check")
-        if (!btn || !text || !copyIcon || !checkIcon) return
+  <script>
+    const chatMessages = document.getElementById('chat-messages');
+    const promptInput = document.getElementById('prompt-input');
+    const sendBtn = document.getElementById('send-btn');
+    const authSecretInput = document.getElementById('auth-secret');
+    const sourceBtn = document.getElementById('source-btn');
+    const contextBar = document.getElementById('context-bar');
+    const urlInput = document.getElementById('url-input');
+    const urlChips = document.getElementById('url-chips');
+    const closeContext = document.getElementById('close-context');
 
-        toggles.forEach(function (toggle) {
-          if (toggle._b) return
-          toggle._b = true
-          toggle.addEventListener("click", function () {
-            var cmd = toggle.getAttribute("data-command")
-            if (!cmd) return
-            btn.setAttribute("data-command", cmd)
-            text.textContent = cmd
-            toggles.forEach(function (t) {
-              t.classList.remove("bg-muted", "text-foreground")
-              t.classList.add("bg-muted/30", "text-muted-foreground", "hover:text-foreground", "hover:bg-muted/50")
-            })
-            toggle.classList.remove("bg-muted/30", "text-muted-foreground", "hover:text-foreground", "hover:bg-muted/50")
-            toggle.classList.add("bg-muted", "text-foreground")
-          })
-        })
+    let activeUrls = [];
+    let isLoading = false;
 
-        if (!btn._b) {
-          btn._b = true
-          btn.addEventListener("click", function () {
-            var cmd = btn.getAttribute("data-command")
-            if (!cmd) return
-            navigator.clipboard.writeText(cmd).then(function () {
-              copyIcon.classList.add("hidden")
-              checkIcon.classList.remove("hidden")
-              setTimeout(function () {
-                copyIcon.classList.remove("hidden")
-                checkIcon.classList.add("hidden")
-              }, 2000)
-            })
-          })
-        }
+    // Auto-resize textarea
+    promptInput.addEventListener('input', () => {
+      promptInput.style.height = 'auto';
+      promptInput.style.height = Math.min(promptInput.scrollHeight, 200) + 'px';
+    });
+
+    const addMessage = (role, content) => {
+      const bubble = document.createElement('div');
+      bubble.className = `bubble bubble-${role}`;
+      bubble.innerHTML = content.replace(/\n/g, '<br>'); // Simple MD to HTML placeholder
+      chatMessages.appendChild(bubble);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+      return bubble;
+    };
+
+    sourceBtn.addEventListener('click', () => {
+      contextBar.style.display = contextBar.style.display === 'none' ? 'block' : 'none';
+    });
+
+    closeContext.addEventListener('click', () => {
+      contextBar.style.display = 'none';
+    });
+
+    urlInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && urlInput.value.trim()) {
+        const url = urlInput.value.trim();
+        activeUrls.push(url);
+        const chip = document.createElement('span');
+        chip.className = 'source-chip';
+        chip.textContent = url;
+        urlChips.appendChild(chip);
+        urlInput.value = '';
+        sourceBtn.style.color = '#10b981';
       }
-      init()
-      document.addEventListener("astro:after-swap", init)
-    })()
+    });
+
+    const handleSubmit = async () => {
+      const prompt = promptInput.value.trim();
+      if (!prompt || isLoading) return;
+
+      isLoading = true;
+      sendBtn.innerHTML = '⌛';
+      
+      addMessage('user', prompt);
+      promptInput.value = '';
+      promptInput.style.height = 'auto';
+
+      const assistantBubble = addMessage('assistant', '...');
+      let assistantText = '';
+
+      const formData = new FormData();
+      formData.append('prompt', prompt);
+      if (activeUrls.length > 0) formData.append('urls', activeUrls.join(','));
+
+      try {
+        const res = await fetch('/api/chat', {
+          method: 'POST',
+          headers: { 'Authorization': `Bearer ${authSecretInput.value}` },
+          body: formData
+        });
+
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        assistantBubble.innerHTML = '';
+        activeUrls = [];
+        urlChips.innerHTML = '';
+        sourceBtn.style.color = '';
+
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          const chunk = decoder.decode(value);
+          
+          const lines = chunk.split('\n\n');
+          for (const line of lines) {
+            if (line.startsWith('data: ')) {
+              try {
+                const data = JSON.parse(line.slice(6));
+                assistantText += data.text || '';
+                assistantBubble.innerHTML = assistantText.replace(/\n/g, '<br>');
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+              } catch (e) {}
+            }
+          }
+        }
+      } catch (err) {
+        assistantBubble.innerHTML = `<span style="color:#ef4444">Error: ${err.message}</span>`;
+      } finally {
+        isLoading = false;
+        sendBtn.innerHTML = '➤';
+      }
+    };
+
+    sendBtn.addEventListener('click', handleSubmit);
+    promptInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        handleSubmit();
+      }
+    });
+
+    // Workflow items
+    document.querySelectorAll('.workflow-item').forEach(btn => {
+      btn.addEventListener('click', () => {
+        promptInput.value = btn.dataset.prompt;
+        promptInput.focus();
+      });
+    });
   </script>
-</Layout>
+</DashboardLayout>

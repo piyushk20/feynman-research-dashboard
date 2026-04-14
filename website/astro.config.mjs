@@ -1,22 +1,20 @@
-// @ts-check
-
-import tailwindcss from "@tailwindcss/vite"
 import { defineConfig } from "astro/config"
 import react from "@astrojs/react"
+import node from "@astrojs/node"
 
-// https://astro.build/config
 export default defineConfig({
+  output: "server",
+  adapter: node({
+    mode: "standalone"
+  }),
   vite: {
-    plugins: [tailwindcss()],
+    define: {
+      'process.env.WEB_APP_SECRET': JSON.stringify(process.env.WEB_APP_SECRET || 'feynman'),
+    },
+    optimizeDeps: {
+      exclude: ["pdf-parse", "mammoth"]
+    }
   },
   integrations: [react()],
   site: 'https://feynman.is',
-  markdown: {
-    shikiConfig: {
-      themes: {
-        light: 'vitesse-light',
-        dark: 'vitesse-dark',
-      },
-    },
-  },
 })
