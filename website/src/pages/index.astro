@@ -5,12 +5,14 @@ import DashboardLayout from "../layouts/dashboard.astro"
 <DashboardLayout title="Feynman Research Workspace">
   <div class="dashboard-container">
     <aside class="sidebar">
+      <!-- Brand + New Search -->
       <div class="brand">
         <div class="brand-icon">🤖</div>
         <div class="sidebar-label">
           <h1 style="font-size:20px; font-weight:700">Feynman</h1>
           <p style="font-size:10px; opacity:0.6; text-transform:uppercase; letter-spacing:0.1em">Research Ops</p>
         </div>
+        <button id="new-search-btn" title="Start a new search" style="margin-left:auto; background:none; border:1px solid #27272a; border-radius:8px; color:#a1a1aa; cursor:pointer; padding:5px 8px; font-size:14px; transition:all 0.15s; flex-shrink:0" onmouseover="this.style.borderColor='#10b981';this.style.color='#10b981'" onmouseout="this.style.borderColor='#27272a';this.style.color='#a1a1aa'">✏️</button>
       </div>
 
       <nav class="workflow-list">
@@ -20,6 +22,16 @@ import DashboardLayout from "../layouts/dashboard.astro"
         <button class="workflow-item" data-prompt="/audit ">🛡️ Verify Claims</button>
         <button class="workflow-item" data-prompt="/eli5 ">👶 ELI5</button>
       </nav>
+
+      <!-- Search History -->
+      <div id="history-section" style="margin-top:20px">
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px">
+          <p style="font-size:11px; opacity:0.5; text-transform:uppercase; margin:0">Recent</p>
+          <button id="clear-history-btn" title="Clear history" style="background:none; border:none; color:#52525b; cursor:pointer; font-size:10px; padding:0" onmouseover="this.style.color='#ef4444'" onmouseout="this.style.color='#52525b'">Clear</button>
+        </div>
+        <div id="history-list" style="display:flex; flex-direction:column; gap:4px"></div>
+        <p id="history-empty" style="font-size:11px; color:#3f3f46; font-style:italic">No searches yet</p>
+      </div>
 
       <!-- Uploaded files display in sidebar -->
       <div id="sidebar-files" style="margin-top:20px; display:none">
@@ -158,34 +170,225 @@ import DashboardLayout from "../layouts/dashboard.astro"
       background: #10b981;
       transition: width 0.3s;
     }
+    /* History items */
+    .history-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: none;
+      border: 1px solid transparent;
+      border-radius: 7px;
+      padding: 6px 8px;
+      color: #a1a1aa;
+      font-size: 11.5px;
+      cursor: pointer;
+      text-align: left;
+      width: 100%;
+      transition: all 0.15s;
+      overflow: hidden;
+    }
+    .history-item:hover {
+      background: #18181b;
+      border-color: #27272a;
+      color: #e4e4e7;
+    }
+    .history-item .history-icon { flex-shrink: 0; font-size: 12px; }
+    .history-item .history-label {
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .history-item .history-del {
+      flex-shrink: 0;
+      background: none;
+      border: none;
+      color: transparent;
+      cursor: pointer;
+      font-size: 11px;
+      padding: 0;
+      line-height: 1;
+      transition: color 0.1s;
+    }
+    .history-item:hover .history-del { color: #52525b; }
+    .history-item:hover .history-del:hover { color: #ef4444 !important; }
+    /* New search flash */
+    @keyframes fadeIn { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }
+    .bubble { animation: fadeIn 0.25s ease; }
   </style>
 
   <script>
     // ── Element refs ──────────────────────────────────────────────────────────
-    const chatMessages   = document.getElementById('chat-messages');
-    const promptInput    = document.getElementById('prompt-input');
-    const sendBtn        = document.getElementById('send-btn');
-    const authSecretInput= document.getElementById('auth-secret');
-    const sourceBtn      = document.getElementById('source-btn');
-    const contextBar     = document.getElementById('context-bar');
-    const urlInput       = document.getElementById('url-input');
-    const urlChips       = document.getElementById('url-chips');
-    const closeContext   = document.getElementById('close-context');
-    const tabUrls        = document.getElementById('tab-urls');
-    const tabFiles       = document.getElementById('tab-files');
-    const panelUrls      = document.getElementById('panel-urls');
-    const panelFiles     = document.getElementById('panel-files');
-    const dropZone       = document.getElementById('drop-zone');
-    const fileInput      = document.getElementById('file-input');
-    const fileQueue      = document.getElementById('file-queue');
-    const parseStatus    = document.getElementById('parse-status');
-    const sidebarFiles   = document.getElementById('sidebar-files');
-    const sidebarFileList= document.getElementById('sidebar-file-list');
+    const chatMessages    = document.getElementById('chat-messages');
+    const promptInput     = document.getElementById('prompt-input');
+    const sendBtn         = document.getElementById('send-btn');
+    const authSecretInput = document.getElementById('auth-secret');
+    const sourceBtn       = document.getElementById('source-btn');
+    const contextBar      = document.getElementById('context-bar');
+    const urlInput        = document.getElementById('url-input');
+    const urlChips        = document.getElementById('url-chips');
+    const closeContext    = document.getElementById('close-context');
+    const tabUrls         = document.getElementById('tab-urls');
+    const tabFiles        = document.getElementById('tab-files');
+    const panelUrls       = document.getElementById('panel-urls');
+    const panelFiles      = document.getElementById('panel-files');
+    const dropZone        = document.getElementById('drop-zone');
+    const fileInput       = document.getElementById('file-input');
+    const fileQueue       = document.getElementById('file-queue');
+    const parseStatus     = document.getElementById('parse-status');
+    const sidebarFiles    = document.getElementById('sidebar-files');
+    const sidebarFileList = document.getElementById('sidebar-file-list');
+    const newSearchBtn    = document.getElementById('new-search-btn');
+    const clearHistoryBtn = document.getElementById('clear-history-btn');
+    const historyList     = document.getElementById('history-list');
+    const historyEmpty    = document.getElementById('history-empty');
 
     // ── State ─────────────────────────────────────────────────────────────────
     let activeUrls = [];
     let uploadedFileTexts = []; // [ { name, text } ]
     let isLoading = false;
+
+    // ── Session history (localStorage, max 7) ────────────────────────────────
+    // Each entry: { id, title, timestamp, messages: [{role,html}] }
+    const HISTORY_KEY = 'feynman_history_v1';
+    let sessions = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+    let currentSessionId = null;   // null = welcome screen / no session yet
+    let currentMessages  = [];     // [{role, html}] for the active session
+
+    function saveHistory() {
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(sessions.slice(0, 7)));
+    }
+
+    function renderHistoryList() {
+      historyList.innerHTML = '';
+      if (sessions.length === 0) {
+        historyEmpty.style.display = '';
+        return;
+      }
+      historyEmpty.style.display = 'none';
+      sessions.forEach((s, idx) => {
+        const btn = document.createElement('button');
+        btn.className = 'history-item';
+        const ago = formatAgo(s.timestamp);
+        btn.innerHTML = `
+          <span class="history-icon">💬</span>
+          <span class="history-label" title="${s.title}">${s.title}</span>
+          <span style="font-size:10px; color:#3f3f46; flex-shrink:0">${ago}</span>
+          <button class="history-del" data-idx="${idx}" title="Remove">✕</button>
+        `;
+        btn.addEventListener('click', (e) => {
+          if (e.target.classList.contains('history-del')) {
+            e.stopPropagation();
+            sessions.splice(parseInt(e.target.dataset.idx), 1);
+            saveHistory();
+            renderHistoryList();
+            return;
+          }
+          loadSession(s);
+        });
+        historyList.appendChild(btn);
+      });
+    }
+
+    function formatAgo(ts) {
+      const diff = Date.now() - ts;
+      const m = Math.floor(diff / 60000);
+      if (m < 1)  return 'just now';
+      if (m < 60) return `${m}m ago`;
+      const h = Math.floor(m / 60);
+      if (h < 24) return `${h}h ago`;
+      return `${Math.floor(h/24)}d ago`;
+    }
+
+    function startNewSession(firstPrompt) {
+      // Save current session if it has messages
+      if (currentMessages.length > 0 && currentSessionId) {
+        const existing = sessions.find(s => s.id === currentSessionId);
+        if (existing) {
+          existing.messages = currentMessages;
+        }
+      }
+      currentSessionId = `s_${Date.now()}`;
+      currentMessages  = [];
+      return currentSessionId;
+    }
+
+    function saveSessionMessage(role, html) {
+      if (!currentSessionId) return;
+      currentMessages.push({ role, html });
+      // Update or create entry in sessions
+      const existing = sessions.find(s => s.id === currentSessionId);
+      if (existing) {
+        existing.messages = currentMessages;
+      }
+      saveHistory();
+      renderHistoryList();
+    }
+
+    function commitSessionTitle(title) {
+      const existing = sessions.find(s => s.id === currentSessionId);
+      if (existing) {
+        existing.title = title.slice(0, 60);
+        saveHistory();
+        renderHistoryList();
+      }
+    }
+
+    function loadSession(s) {
+      // Save current state first
+      if (currentMessages.length > 0 && currentSessionId) {
+        const ex = sessions.find(x => x.id === currentSessionId);
+        if (ex) ex.messages = currentMessages;
+        saveHistory();
+      }
+
+      currentSessionId = s.id;
+      currentMessages  = s.messages || [];
+
+      // Rebuild the chat pane
+      chatMessages.innerHTML = '';
+      for (const msg of currentMessages) {
+        const bubble = document.createElement('div');
+        bubble.className = `bubble bubble-${msg.role}`;
+        bubble.innerHTML = msg.html;
+        chatMessages.appendChild(bubble);
+      }
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+
+      // Close context bar if open
+      contextBar.style.display = 'none';
+      renderHistoryList();
+    }
+
+    function resetToWelcome() {
+      // Save if needed
+      if (currentMessages.length > 0 && currentSessionId) {
+        const ex = sessions.find(x => x.id === currentSessionId);
+        if (ex) ex.messages = currentMessages;
+        saveHistory();
+      }
+      currentSessionId = null;
+      currentMessages  = [];
+      uploadedFileTexts = [];
+      activeUrls = [];
+      urlChips.innerHTML = '';
+      fileQueue.innerHTML = '';
+      sidebarFiles.style.display = 'none';
+      sidebarFileList.innerHTML = '';
+      updateSourceBadge();
+      contextBar.style.display = 'none';
+
+      chatMessages.innerHTML = `
+        <div class="bubble bubble-assistant">
+          <h2 style="font-size:1.5rem; margin-bottom:1rem; color:#fff">Hello Researcher</h2>
+          <p style="color:#a1a1aa">I am the <strong>Feynman Research Agent</strong>. I am fully functional and optimized for speed.</p>
+          <p style="color:#a1a1aa; margin-top:0.5rem">Upload <strong>PDF, DOCX, or TXT</strong> files or add URLs to provide context for your investigation.</p>
+        </div>
+      `;
+    }
+
+    // ── Initialise history on load ────────────────────────────────────────────
+    renderHistoryList();
 
     // ── Auto-resize textarea ──────────────────────────────────────────────────
     promptInput.addEventListener('input', () => {
@@ -203,7 +406,15 @@ import DashboardLayout from "../layouts/dashboard.astro"
       return bubble;
     };
 
-    // ── Context bar toggle ───────────────────────────────────────────────────
+    // ── New Search & History buttons ────────────────────────────────────────
+    newSearchBtn.addEventListener('click', resetToWelcome);
+    clearHistoryBtn.addEventListener('click', () => {
+      sessions = [];
+      saveHistory();
+      renderHistoryList();
+    });
+
+    // ── Context bar toggle ──────────────────────────────────────────────
     sourceBtn.addEventListener('click', () => {
       contextBar.style.display = contextBar.style.display === 'none' ? 'block' : 'none';
     });
@@ -387,15 +598,33 @@ import DashboardLayout from "../layouts/dashboard.astro"
       fileInput.value = '';
     });
 
-    // ── Submit ────────────────────────────────────────────────────────────────
+    // ── Submit ─────────────────────────────────────────────────────────────────
     const handleSubmit = async () => {
       const prompt = promptInput.value.trim();
       if (!prompt || isLoading) return;
 
+      // ─ Start a new session if this is the first message ─
+      if (!currentSessionId) {
+        startNewSession(prompt);
+        // Register session in history immediately
+        sessions.unshift({
+          id: currentSessionId,
+          title: prompt.slice(0, 60),
+          timestamp: Date.now(),
+          messages: []
+        });
+        // Cap to 7
+        sessions = sessions.slice(0, 7);
+        saveHistory();
+        renderHistoryList();
+      }
+
       isLoading = true;
       sendBtn.innerHTML = '⌛';
 
-      addMessage('user', prompt);
+      const userHtml = prompt.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>');
+      addMessage('user', userHtml);
+      saveSessionMessage('user', userHtml);
       promptInput.value = '';
       promptInput.style.height = 'auto';
 
@@ -455,8 +684,15 @@ import DashboardLayout from "../layouts/dashboard.astro"
             }
           }
         }
+        // ─ Save finished assistant reply to history ─
+        if (assistantText) {
+          saveSessionMessage('assistant', assistantBubble.innerHTML);
+          // Update session title to first real response snippet (optional)
+          commitSessionTitle(assistantText.slice(0, 60) + '…');
+        }
       } catch (err) {
         assistantBubble.innerHTML = `<span style="color:#ef4444">Error: ${err.message}</span>`;
+        saveSessionMessage('assistant', assistantBubble.innerHTML);
       } finally {
         isLoading = false;
         sendBtn.innerHTML = '➤';
