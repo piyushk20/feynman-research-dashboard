@@ -21,6 +21,12 @@ import DashboardLayout from "../layouts/dashboard.astro"
         <button class="workflow-item" data-prompt="/eli5 ">👶 ELI5</button>
       </nav>
 
+      <!-- Uploaded files display in sidebar -->
+      <div id="sidebar-files" style="margin-top:20px; display:none">
+        <p style="font-size:11px; opacity:0.5; text-transform:uppercase; margin-bottom:8px">Uploaded Files</p>
+        <div id="sidebar-file-list" style="display:flex; flex-direction:column; gap:6px"></div>
+      </div>
+
       <div style="margin-top:auto; padding-top:20px">
         <label style="font-size:11px; opacity:0.5; display:block; margin-bottom:4px">Auth Secret</label>
         <input id="auth-secret" type="password" value="feynman" style="width:100%; background:#09090b; border:1px solid #27272a; border-radius:6px; padding:8px; color:#fff; font-size:12px" />
@@ -32,18 +38,46 @@ import DashboardLayout from "../layouts/dashboard.astro"
         <div class="bubble bubble-assistant">
           <h2 style="font-size:1.5rem; margin-bottom:1rem; color:#fff">Hello Researcher</h2>
           <p style="color:#a1a1aa">I am the <strong>Feynman Research Agent</strong>. I am fully functional and optimized for speed.</p>
-          <p style="color:#a1a1aa; margin-top:0.5rem">Upload documents or add URLs to provide context for your investigation.</p>
+          <p style="color:#a1a1aa; margin-top:0.5rem">Upload <strong>PDF, DOCX, or TXT</strong> files or add URLs to provide context for your investigation.</p>
         </div>
       </div>
 
       <div class="input-container">
+
+        <!-- Context Bar (URLs + File Upload) -->
         <div id="context-bar" style="max-width:800px; margin:0 auto 10px; display:none; background:#18181b; border:1px solid #27272a; border-radius:12px; padding:12px">
-            <div style="display:flex; justify-content:space-between; margin-bottom:8px">
-                <span style="font-size:12px; font-weight:600">Context (URLs)</span>
-                <button id="close-context" style="background:none; border:none; color:#52525b; cursor:pointer">✕</button>
-            </div>
+          
+          <!-- Tabs -->
+          <div style="display:flex; gap:8px; margin-bottom:12px; border-bottom:1px solid #27272a; padding-bottom:10px">
+            <button id="tab-urls" class="ctx-tab ctx-tab-active">🔗 URLs</button>
+            <button id="tab-files" class="ctx-tab">📄 Files</button>
+            <button id="close-context" style="margin-left:auto; background:none; border:none; color:#52525b; cursor:pointer; font-size:16px">✕</button>
+          </div>
+
+          <!-- URL Panel -->
+          <div id="panel-urls">
             <div id="url-chips" style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:8px"></div>
             <input id="url-input" type="text" placeholder="Paste URL and press Enter..." style="width:100%; background:#09090b; border:1px solid #27272a; border-radius:6px; padding:8px; color:#fff; font-size:12px" />
+          </div>
+
+          <!-- File Upload Panel -->
+          <div id="panel-files" style="display:none">
+            <!-- Drop Zone -->
+            <div id="drop-zone" style="border:2px dashed #27272a; border-radius:10px; padding:28px 20px; text-align:center; cursor:pointer; transition:all 0.2s; background:#09090b">
+              <div style="font-size:2.5rem; margin-bottom:8px">📂</div>
+              <p style="color:#a1a1aa; font-size:13px; margin:0">Drag & drop files here, or <span style="color:#10b981; font-weight:600">browse</span></p>
+              <p style="color:#52525b; font-size:11px; margin-top:6px">PDF · DOCX · DOC · TXT · MD — up to 50 MB each</p>
+              <input id="file-input" type="file" multiple accept=".pdf,.doc,.docx,.txt,.md" style="display:none" />
+            </div>
+
+            <!-- File Queue -->
+            <div id="file-queue" style="margin-top:10px; display:flex; flex-direction:column; gap:6px"></div>
+          </div>
+        </div>
+
+        <!-- Processing indicator -->
+        <div id="parse-status" style="max-width:800px; margin:0 auto 6px; display:none; color:#10b981; font-size:12px; padding:0 4px">
+          ⚙️ Parsing file content...
         </div>
 
         <div class="input-box">
@@ -55,43 +89,141 @@ import DashboardLayout from "../layouts/dashboard.astro"
     </main>
   </div>
 
-  <script>
-    const chatMessages = document.getElementById('chat-messages');
-    const promptInput = document.getElementById('prompt-input');
-    const sendBtn = document.getElementById('send-btn');
-    const authSecretInput = document.getElementById('auth-secret');
-    const sourceBtn = document.getElementById('source-btn');
-    const contextBar = document.getElementById('context-bar');
-    const urlInput = document.getElementById('url-input');
-    const urlChips = document.getElementById('url-chips');
-    const closeContext = document.getElementById('close-context');
+  <style>
+    .ctx-tab {
+      background: none;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      padding: 4px 12px;
+      color: #71717a;
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .ctx-tab:hover { color: #fff; }
+    .ctx-tab-active {
+      background: #27272a;
+      border-color: #3f3f46;
+      color: #fff;
+    }
+    #drop-zone.drag-over {
+      border-color: #10b981;
+      background: rgba(16,185,129,0.05);
+    }
+    .file-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #09090b;
+      border: 1px solid #27272a;
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+    .file-row .file-name {
+      flex:1;
+      font-size: 12px;
+      color: #e4e4e7;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .file-row .file-size {
+      font-size: 11px;
+      color: #52525b;
+      white-space: nowrap;
+    }
+    .file-row .file-status {
+      font-size: 11px;
+      white-space: nowrap;
+    }
+    .file-row .remove-file {
+      background: none;
+      border: none;
+      color: #52525b;
+      cursor: pointer;
+      font-size: 14px;
+      padding: 0;
+      line-height: 1;
+    }
+    .file-row .remove-file:hover { color: #ef4444; }
+    .progress-bar {
+      height: 3px;
+      background: #27272a;
+      border-radius: 2px;
+      margin-top: 4px;
+      overflow: hidden;
+    }
+    .progress-bar-fill {
+      height: 100%;
+      background: #10b981;
+      transition: width 0.3s;
+    }
+  </style>
 
+  <script>
+    // ── Element refs ──────────────────────────────────────────────────────────
+    const chatMessages   = document.getElementById('chat-messages');
+    const promptInput    = document.getElementById('prompt-input');
+    const sendBtn        = document.getElementById('send-btn');
+    const authSecretInput= document.getElementById('auth-secret');
+    const sourceBtn      = document.getElementById('source-btn');
+    const contextBar     = document.getElementById('context-bar');
+    const urlInput       = document.getElementById('url-input');
+    const urlChips       = document.getElementById('url-chips');
+    const closeContext   = document.getElementById('close-context');
+    const tabUrls        = document.getElementById('tab-urls');
+    const tabFiles       = document.getElementById('tab-files');
+    const panelUrls      = document.getElementById('panel-urls');
+    const panelFiles     = document.getElementById('panel-files');
+    const dropZone       = document.getElementById('drop-zone');
+    const fileInput      = document.getElementById('file-input');
+    const fileQueue      = document.getElementById('file-queue');
+    const parseStatus    = document.getElementById('parse-status');
+    const sidebarFiles   = document.getElementById('sidebar-files');
+    const sidebarFileList= document.getElementById('sidebar-file-list');
+
+    // ── State ─────────────────────────────────────────────────────────────────
     let activeUrls = [];
+    let uploadedFileTexts = []; // [ { name, text } ]
     let isLoading = false;
 
-    // Auto-resize textarea
+    // ── Auto-resize textarea ──────────────────────────────────────────────────
     promptInput.addEventListener('input', () => {
       promptInput.style.height = 'auto';
       promptInput.style.height = Math.min(promptInput.scrollHeight, 200) + 'px';
     });
 
+    // ── Chat bubble helper ───────────────────────────────────────────────────
     const addMessage = (role, content) => {
       const bubble = document.createElement('div');
       bubble.className = `bubble bubble-${role}`;
-      bubble.innerHTML = content.replace(/\n/g, '<br>'); // Simple MD to HTML placeholder
+      bubble.innerHTML = content.replace(/\n/g, '<br>');
       chatMessages.appendChild(bubble);
       chatMessages.scrollTop = chatMessages.scrollHeight;
       return bubble;
     };
 
+    // ── Context bar toggle ───────────────────────────────────────────────────
     sourceBtn.addEventListener('click', () => {
       contextBar.style.display = contextBar.style.display === 'none' ? 'block' : 'none';
     });
+    closeContext.addEventListener('click', () => { contextBar.style.display = 'none'; });
 
-    closeContext.addEventListener('click', () => {
-      contextBar.style.display = 'none';
+    // ── Tabs ──────────────────────────────────────────────────────────────────
+    tabUrls.addEventListener('click', () => {
+      tabUrls.classList.add('ctx-tab-active');
+      tabFiles.classList.remove('ctx-tab-active');
+      panelUrls.style.display = '';
+      panelFiles.style.display = 'none';
+    });
+    tabFiles.addEventListener('click', () => {
+      tabFiles.classList.add('ctx-tab-active');
+      tabUrls.classList.remove('ctx-tab-active');
+      panelFiles.style.display = '';
+      panelUrls.style.display = 'none';
     });
 
+    // ── URL input ─────────────────────────────────────────────────────────────
     urlInput.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' && urlInput.value.trim()) {
         const url = urlInput.value.trim();
@@ -101,17 +233,168 @@ import DashboardLayout from "../layouts/dashboard.astro"
         chip.textContent = url;
         urlChips.appendChild(chip);
         urlInput.value = '';
-        sourceBtn.style.color = '#10b981';
+        updateSourceBadge();
       }
     });
 
+    // ── File parsing helpers ──────────────────────────────────────────────────
+    function formatBytes(bytes) {
+      if (bytes < 1024) return bytes + ' B';
+      if (bytes < 1048576) return (bytes / 1024).toFixed(1) + ' KB';
+      return (bytes / 1048576).toFixed(1) + ' MB';
+    }
+
+    async function extractTextFromFile(file) {
+      const ext = file.name.split('.').pop().toLowerCase();
+
+      if (ext === 'txt' || ext === 'md') {
+        return await file.text();
+      }
+
+      if (ext === 'pdf') {
+        // Send to server for extraction (uses pdf-parse)
+        const fd = new FormData();
+        fd.append('file', file);
+        const res = await fetch('/api/parse-file', {
+          method: 'POST',
+          headers: { 'Authorization': `Bearer ${authSecretInput.value}` },
+          body: fd
+        });
+        if (!res.ok) throw new Error(`Parse failed: ${res.status}`);
+        const { text } = await res.json();
+        return text;
+      }
+
+      if (ext === 'doc' || ext === 'docx') {
+        const fd = new FormData();
+        fd.append('file', file);
+        const res = await fetch('/api/parse-file', {
+          method: 'POST',
+          headers: { 'Authorization': `Bearer ${authSecretInput.value}` },
+          body: fd
+        });
+        if (!res.ok) throw new Error(`Parse failed: ${res.status}`);
+        const { text } = await res.json();
+        return text;
+      }
+
+      throw new Error(`Unsupported file type: .${ext}`);
+    }
+
+    async function processFile(file) {
+      const id = `file-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+
+      // Render row
+      const row = document.createElement('div');
+      row.className = 'file-row';
+      row.id = id;
+      row.innerHTML = `
+        <span style="font-size:16px">${file.name.endsWith('.pdf') ? '📕' : file.name.endsWith('.doc') || file.name.endsWith('.docx') ? '📘' : '📄'}</span>
+        <div style="flex:1; min-width:0">
+          <div class="file-name" title="${file.name}">${file.name}</div>
+          <div class="progress-bar"><div class="progress-bar-fill" style="width:0%" id="prog-${id}"></div></div>
+        </div>
+        <span class="file-size">${formatBytes(file.size)}</span>
+        <span class="file-status" id="status-${id}">⏳ Parsing…</span>
+        <button class="remove-file" data-id="${id}">✕</button>
+      `;
+      fileQueue.appendChild(row);
+
+      // Animate progress bar
+      let prog = 0;
+      const progBar = document.getElementById(`prog-${id}`);
+      const fakeProgress = setInterval(() => {
+        prog = Math.min(prog + Math.random() * 15, 85);
+        if (progBar) progBar.style.width = prog + '%';
+      }, 300);
+
+      try {
+        parseStatus.style.display = 'block';
+        const text = await extractTextFromFile(file);
+
+        clearInterval(fakeProgress);
+        if (progBar) progBar.style.width = '100%';
+
+        const statusEl = document.getElementById(`status-${id}`);
+        if (statusEl) statusEl.innerHTML = `<span style="color:#10b981">✓ Ready</span>`;
+
+        // Trim to 80k chars (well within any LLM context window)
+        const trimmedText = text.slice(0, 80000);
+        uploadedFileTexts.push({ name: file.name, text: trimmedText, id });
+
+        updateSourceBadge();
+        updateSidebarFiles();
+      } catch (err) {
+        clearInterval(fakeProgress);
+        const statusEl = document.getElementById(`status-${id}`);
+        if (statusEl) statusEl.innerHTML = `<span style="color:#ef4444">✗ ${err.message}</span>`;
+      } finally {
+        parseStatus.style.display = 'none';
+      }
+    }
+
+    // Remove file
+    fileQueue.addEventListener('click', (e) => {
+      const btn = e.target.closest('.remove-file');
+      if (!btn) return;
+      const id = btn.dataset.id;
+      uploadedFileTexts = uploadedFileTexts.filter(f => f.id !== id);
+      document.getElementById(id)?.remove();
+      updateSourceBadge();
+      updateSidebarFiles();
+    });
+
+    function updateSourceBadge() {
+      const total = activeUrls.length + uploadedFileTexts.length;
+      sourceBtn.style.color = total > 0 ? '#10b981' : '';
+      sourceBtn.title = total > 0 ? `${total} source(s) attached` : 'Add source';
+    }
+
+    function updateSidebarFiles() {
+      if (uploadedFileTexts.length === 0) {
+        sidebarFiles.style.display = 'none';
+        return;
+      }
+      sidebarFiles.style.display = 'block';
+      sidebarFileList.innerHTML = uploadedFileTexts.map(f => `
+        <div style="font-size:12px; color:#a1a1aa; background:#18181b; border:1px solid #27272a; border-radius:6px; padding:6px 8px; display:flex; align-items:center; gap:6px">
+          <span>📄</span>
+          <span style="flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap">${f.name}</span>
+          <span style="color:#10b981; font-size:10px">✓</span>
+        </div>
+      `).join('');
+    }
+
+    // ── Drag & Drop ───────────────────────────────────────────────────────────
+    dropZone.addEventListener('click', () => fileInput.click());
+
+    dropZone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dropZone.classList.add('drag-over');
+    });
+    dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+    dropZone.addEventListener('drop', async (e) => {
+      e.preventDefault();
+      dropZone.classList.remove('drag-over');
+      const files = [...e.dataTransfer.files].filter(f =>
+        /\.(pdf|doc|docx|txt|md)$/i.test(f.name)
+      );
+      for (const file of files) await processFile(file);
+    });
+
+    fileInput.addEventListener('change', async () => {
+      for (const file of [...fileInput.files]) await processFile(file);
+      fileInput.value = '';
+    });
+
+    // ── Submit ────────────────────────────────────────────────────────────────
     const handleSubmit = async () => {
       const prompt = promptInput.value.trim();
       if (!prompt || isLoading) return;
 
       isLoading = true;
       sendBtn.innerHTML = '⌛';
-      
+
       addMessage('user', prompt);
       promptInput.value = '';
       promptInput.style.height = 'auto';
@@ -123,6 +406,14 @@ import DashboardLayout from "../layouts/dashboard.astro"
       formData.append('prompt', prompt);
       if (activeUrls.length > 0) formData.append('urls', activeUrls.join(','));
 
+      // Append file texts as context
+      if (uploadedFileTexts.length > 0) {
+        const fileContext = uploadedFileTexts.map(f =>
+          `\n\n--- Document: ${f.name} ---\n${f.text}`
+        ).join('\n');
+        formData.append('file_context', fileContext);
+      }
+
       try {
         const res = await fetch('/api/chat', {
           method: 'POST',
@@ -130,27 +421,35 @@ import DashboardLayout from "../layouts/dashboard.astro"
           body: formData
         });
 
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        
+        if (!res.ok) {
+          const errBody = await res.text();
+          throw new Error(`HTTP ${res.status}: ${errBody}`);
+        }
+
         const reader = res.body.getReader();
         const decoder = new TextDecoder();
         assistantBubble.innerHTML = '';
         activeUrls = [];
         urlChips.innerHTML = '';
-        sourceBtn.style.color = '';
+        updateSourceBadge();
 
         while (true) {
           const { done, value } = await reader.read();
           if (done) break;
           const chunk = decoder.decode(value);
-          
+
           const lines = chunk.split('\n\n');
           for (const line of lines) {
             if (line.startsWith('data: ')) {
               try {
                 const data = JSON.parse(line.slice(6));
                 assistantText += data.text || '';
-                assistantBubble.innerHTML = assistantText.replace(/\n/g, '<br>');
+                // Render markdown-ish: bold, newlines, bullets
+                assistantBubble.innerHTML = assistantText
+                  .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                  .replace(/\*(.*?)\*/g, '<em>$1</em>')
+                  .replace(/`(.*?)`/g, '<code style="background:#27272a;padding:1px 4px;border-radius:3px">$1</code>')
+                  .replace(/\n/g, '<br>');
                 chatMessages.scrollTop = chatMessages.scrollHeight;
               } catch (e) {}
             }
@@ -166,13 +465,10 @@ import DashboardLayout from "../layouts/dashboard.astro"
 
     sendBtn.addEventListener('click', handleSubmit);
     promptInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' && !e.shiftKey) {
-        e.preventDefault();
-        handleSubmit();
-      }
+      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSubmit(); }
     });
 
-    // Workflow items
+    // ── Workflow presets ──────────────────────────────────────────────────────
     document.querySelectorAll('.workflow-item').forEach(btn => {
       btn.addEventListener('click', () => {
         promptInput.value = btn.dataset.prompt;

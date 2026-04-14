@@ -20,6 +20,7 @@ export const POST: APIRoute = async ({ request }) => {
         const formData = await request.formData();
         const prompt = formData.get('prompt') as string;
         const urls = (formData.get('urls') as string || '').split(',').filter(Boolean);
+        const fileContext = (formData.get('file_context') as string || '').trim();
         
         if (!prompt) {
             return new Response(JSON.stringify({ error: 'Missing prompt' }), { status: 400 });
@@ -63,9 +64,13 @@ export const POST: APIRoute = async ({ request }) => {
         let response: Response | null = null;
         let errors: string[] = [];
 
-        const finalPrompt = `You are the Feynman Research Assistant. 
-                             Context Provided (URLs): ${urls.join(', ') || 'None'}.
-                             Prompt: ${prompt}`;
+        const fileSection = fileContext
+            ? `\n\n=== UPLOADED DOCUMENT CONTEXT ===\n${fileContext.slice(0, 80000)}\n=== END DOCUMENT CONTEXT ===`
+            : '';
+
+        const finalPrompt = `You are the Feynman Research Assistant. Analyze documents carefully and answer thoroughly.
+                             Context Provided (URLs): ${urls.join(', ') || 'None'}.${fileSection}
+                             \n\nUser Question: ${prompt}`;
 
         for (const provider of providers) {
             if (!provider.apiKey) continue;
